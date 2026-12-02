@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared Shelf - Guess the Movie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#ffd54a;
+    --maroon:#3d0520;
+    --plum:#2a0f3d;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:"Baloo 2","Segoe UI",Arial,sans-serif;
+    font-weight:700;
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:28px 18px;
+    overflow-x:hidden;
+    background:
+      radial-gradient(circle at 15% 15%, rgba(255,153,51,.35), transparent 38%),
+      radial-gradient(circle at 85% 85%, rgba(233,30,99,.4), transparent 40%),
+      linear-gradient(160deg,#2a0010 0%,#5c0a1f 45%,#1d0b33 100%);
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background-image:radial-gradient(rgba(255,213,74,.22) 1.6px, transparent 1.8px);
+    background-size:32px 32px;
+  }
+  .screen{position:relative;z-index:1;width:100%;max-width:980px;text-align:center}
+  .hidden{display:none !important}
+
+  /* ---------- Animations ---------- */
+  @keyframes dropIn{
+    0%{transform:translateY(-120vh) rotate(-10deg);opacity:0}
+    55%{transform:translateY(18px) rotate(3deg);opacity:1}
+    75%{transform:translateY(-10px) rotate(-1deg)}
+    100%{transform:translateY(0) rotate(0)}
+  }
+  @keyframes float{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-22px)}
+  }
+  @keyframes glow{
+    0%,100%{box-shadow:0 8px 0 #9a4a00, 0 0 18px rgba(255,200,60,.4)}
+    50%{box-shadow:0 8px 0 #9a4a00, 0 0 40px rgba(255,200,60,.9)}
+  }
+  @keyframes pulse{
+    from{filter:brightness(1)}
+    to{filter:brightness(1.35)}
+  }
+  @keyframes cardIn{
+    from{transform:scale(.85);opacity:0}
+    to{transform:scale(1);opacity:1}
+  }
+
+  /* ---------- Title / cards ---------- */
+  .title-wrap{animation:dropIn 1.3s cubic-bezier(.22,.8,.3,1) both}
+  .title-card{
+    position:relative;
+    background:linear-gradient(135deg,#ff2d75 0%,#c2185b 50%,#7b0f3a 100%);
+    border:4px solid var(--gold);
+    border-radius:30px;
+    padding:38px 26px 34px;
+    box-shadow:0 14px 0 var(--maroon), 0 0 0 8px rgba(255,213,74,.25), 0 0 60px rgba(255,64,129,.5);
+    margin-bottom:36px;
+  }
+  .title-card::before,
+  .title-card::after{
+    content:"✦";
+    position:absolute;
+    top:-20px;
+    font-size:34px;
+    color:var(--gold);
+    text-shadow:0 0 12px rgba(255,213,74,.9);
+  }
+  .title-card::before{left:20px}
+  .title-card::after{right:20px}
+  .title-card.float{animation:float 3.4s ease-in-out 1.3s infinite}
+  .kicker{
+    font-family:"Yatra One",serif;
+    letter-spacing:4px;
+    font-size:clamp(13px,2vw,17px);
+    color:var(--gold);
+    margin-bottom:6px;
+  }
+  .title-card h1{
+    margin:0;
+    font-family:"Yatra One","Baloo 2",serif;
+    font-weight:400;
+    font-size:clamp(34px,7vw,66px);
+    line-height:1.05;
+    background:linear-gradient(180deg,#fff7c2 0%,#ffd54a 45%,#ff9933 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 4px 0 var(--maroon)) drop-shadow(0 0 14px rgba(255,213,74,.45));
+  }
+  .title-card .sub{
+    margin-top:14px;
+    font-size:clamp(16px,2.4vw,23px);
+    color:#ffe9a8;
+    letter-spacing:1px;
+  }
+  .title-card.result-card{animation:cardIn .6s ease both}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    font-family:"Yatra One",serif;
+    font-size:clamp(17px,2.6vw,24px);
+    color:var(--maroon);
+    border:3px solid #fff3c4;
+    border-radius:999px;
+    padding:16px 46px;
+    cursor:pointer;
+    letter-spacing:1px;
+    background:linear-gradient(135deg,#ffe16b,#ffb300 50%,#ff7a00);
+    box-shadow:0 8px 0 #9a4a00, 0 0 24px rgba(255,200,60,.6);
+    margin:8px;
+    transition:transform .15s, filter .2s;
+  }
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+  .btn:active{transform:translateY(6px);box-shadow:0 2px 0 #9a4a00}
+  .btn-start{animation:glow 1.8s ease-in-out infinite}
+  .btn-quit{
+    background:linear-gradient(135deg,#ff4d6d,#c9184a);
+    color:#fff;
+    border-color:#ffd0dc;
+    box-shadow:0 6px 0 #6d0623;
+    font-size:16px;
+    padding:10px 22px;
+  }
+  .btn-home{
+    background:linear-gradient(135deg,#9b5de5,#5a189a);
+    color:#fff;
+    border-color:#e0c3ff;
+    box-shadow:0 8px 0 #2d0b52;
+  }
+
+  /* ---------- Game HUD ---------- */
+  .hud{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    margin-bottom:16px;
+  }
+  .chip{
+    font-family:"Yatra One",serif;
+    background:linear-gradient(135deg,#2a0f3d,#4a1566);
+    border:2px solid var(--gold);
+    color:var(--gold);
+    border-radius:16px;
+    padding:9px 18px;
+    font-size:17px;
+    box-shadow:0 5px 0 #12031f;
+  }
+  .timer{
+    position:relative;
+    height:36px;
+    border-radius:999px;
+    background:#1d0b33;
+    border:3px solid var(--gold);
+    overflow:hidden;
+    margin-bottom:22px;
+    box-shadow:0 5px 0 #12031f;
+  }
+  .timer-fill{
+    height:100%;
+    background:linear-gradient(90deg,#00e5c3,#7cf0ff 35%,#ffd54a 70%,#ff4d8d);
+    transition:width 1s linear;
+  }
+  .timer-fill.low{
+    background:linear-gradient(90deg,#ff1744,#ff4d8d);
+    animation:pulse .5s ease-in-out infinite alternate;
+  }
+  .timer span{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:"Yatra One",serif;
+    font-size:19px;
+    color:#fff;
+    text-shadow:0 2px 0 rgba(0,0,0,.45);
+  }
+
+  /* ---------- Question & options ---------- */
+  .question{
+    background:radial-gradient(circle at top,#4a1566,#2a0f3d 70%);
+    border:3px solid var(--gold);
+    border-radius:26px;
+    padding:26px 28px;
+    box-shadow:0 10px 0 #12031f, 0 0 40px rgba(255,64,129,.35);
+    margin-bottom:26px;
+    animation:cardIn .4s ease both;
+  }
+  .label{
+    display:inline-block;
+    font-family:"Yatra One",serif;
+    font-size:14px;
+    letter-spacing:3px;
+    background:var(--gold);
+    color:var(--maroon);
+    padding:6px 16px;
+    border-radius:999px;
+  }
+  #review{
+    font-size:clamp(18px,2.7vw,25px);
+    line-height:1.45;
+    font-style:italic;
+    margin:16px 0 16px;
+    color:#fff6d6;
+  }
+  .prompt{
+    font-family:"Yatra One",serif;
+    color:var(--gold);
+    font-size:clamp(16px,2.4vw,22px);
+  }
+  .options{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+  }
+  .opt{
+    font-family:"Baloo 2",sans-serif;
+    font-weight:800;
+    font-size:clamp(17px,2.5vw,24px);
+    color:#fff;
+    border:3px solid rgba(255,240,200,.85);
+    border-radius:22px;
+    min-height:88px;
+    padding:14px 16px;
+    cursor:pointer;
+    box-shadow:0 8px 0 rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.35);
+    text-shadow:0 2px 0 rgba(0,0,0,.3);
+    transition:transform .15s, opacity .3s, filter .3s;
+  }
+  .opt:nth-child(1){background:linear-gradient(135deg,#ffa64d,#ff5e00)}
+  .opt:nth-child(2){background:linear-gradient(135deg,#f0437e,#9c1b5a)}
+  .opt:nth-child(3){background:linear-gradient(135deg,#1fd1bf,#00695c)}
+  .opt:nth-child(4){background:linear-gradient(135deg,#9d6cf0,#4527a0)}
+  .opt:hover{transform:translateY(-3px);filter:brightness(1.08)}
+  .opt:active{transform:translateY(4px)}
+  .opt.correct{
+    background:linear-gradient(135deg,#7CFC00,#1faa3c) !important;
+    border-color:#fff;
+    box-shadow:0 8px 0 #0d5c1c, 0 0 30px rgba(124,252,0,.8);
+  }
+  .opt.wrong{background:linear-gradient(135deg,#ff4d4d,#9b0000) !important}
+  .opt.dim{opacity:.4;filter:grayscale(.4)}
+  @media (max-width:560px){
+    .options{grid-template-columns:1fr}
+  }
+
+  /* ---------- Result ---------- */
+  .final{
+    font-family:"Yatra One",serif;
+    font-size:clamp(56px,10vw,84px);
+    color:var(--gold);
+    text-shadow:0 5px 0 var(--maroon), 0 0 24px rgba(255,213,74,.5);
+    margin:10px 0;
+  }
+  #finalMsg{
+    font-size:clamp(18px,2.6vw,24px);
+    margin:0 0 6px;
+    color:#fff6d6;
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+
+  <!-- INTRO -->
+  <section id="intro">
+    <div class="title-wrap">
+      <div class="title-card float">
+        <div class="kicker">★ BOLLYWOOD &amp; BEYOND ★</div>
+        <h1>SHARED SHELF</h1>
+        <div class="sub">GUESS THE MOVIE WITH THEIR 1 STAR REVIEW</div>
+      </div>
+    </div>
+    <button class="btn btn-start" id="startBtn">START GAME</button>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="hidden">
+    <div class="hud">
+      <div class="chip" id="qcount"></div>
+      <div class="chip" id="score"></div>
+      <button class="btn btn-quit" id="endBtn">END GAME</button>
+    </div>
+    <div class="timer">
+      <div class="timer-fill" id="timerFill"></div>
+      <span id="timerText"></span>
+    </div>
+    <div class="question">
+      <div class="label">★ 1 STAR REVIEW ★</div>
+      <p id="review"></p>
+      <div class="prompt">Which movie got this review?</div>
+    </div>
+    <div class="options" id="options"></div>
+  </section>
+
+  <!-- RESULT / SCORE -->
+  <section id="result" class="hidden">
+    <div class="title-wrap">
+      <div class="title-card result-card">
+        <div class="kicker">★ KHEL KHATAM ★</div>
+        <h1>GAME OVER</h1>
+        <div class="final" id="finalScore"></div>
+        <p id="finalMsg"></p>
+      </div>
+    </div>
+    <button class="btn btn-start" id="againBtn">PLAY AGAIN</button>
+    <button class="btn btn-home" id="homeBtn">BACK TO HOME</button>
+  </section>
+
+</div>
+
+<script>
+  /* ============================================================
+     MOVIES
+     title   -> correct answer
+     review  -> the 1-star review shown on screen
+     decoys  -> three movies with a similar plot, used as wrong options
+     ============================================================ */
+  const MOVIES = [
+    {
+      title: "Yeh Jawaani Hai Deewani",
+      review: "Leather jacket while trekking, generic white girl, generic nerd to hot woman stereotype, a lot of dragging the story.",
+      decoys: ["Dil Chahta Hai", "Zindagi Na Milegi Dobara", "Dil Dhadakne Do"]
+    },
+    {
+      title: "Jab We Met",
+      review: "This film is about a depressed man getting emotionally waterboarded by a human megaphone until he learns how to smile again. It's less a love story and more Stockholm Syndrome with bg music.",
+      decoys: ["Jab Harry Met Sejal", "Highway", "Tamasha"]
+    },
+    {
+      title: "Dil Chahta Hai",
+      review: "Feeling insane because there was nothing feel good about this other than the songs. Every guy in the unemployed friendgroup falls in love with the first woman he lays his eyes on that's not his mummy, and then makes it everyone else's problem.",
+      decoys: ["Zindagi Na Milegi Dobara", "Yeh Jawaani Hai Deewani", "Kal Ho Naa Ho"]
+    },
+    {
+      title: "Queen",
+      review: "A group of patriarchal men makes a movie about feminism and coming-of-age independent women, with clearly no idea about what they were doing.",
+      decoys: ["English Vinglish", "Dear Zindagi", "Piku"]
+    },
+    {
+      title: "Singham",
+      review: "Another good versus evil film, where one 'good' cop tries to fight all evil in his own offbeat way... The actor really tries to play a B-grade offshoot of Salman Khan's larger-than-life roles... and boy, he fails! His slow walks are actually really annoying!!!",
+      decoys: ["Dabangg", "Rowdy Rathore", "Simmba"]
+    },
+    {
+      title: "Sooryavanshi",
+      review: "They spent 2.5 hours justifying a man's irresponsible decisions and then guilting his wife about her boundaries.",
+      decoys: ["Gabbar Is Back", "Special 26", "Bell Bottom"]
+    },
+    {
+      title: "Don",
+      review: "Sirf main hoshiyar hun, mujhe sab pata hai. Baaki sab gadhe hain. (I am the smartest one, I know everything. Everyone else is dumb.)",
+      decoys: ["Dhoom", "Baazigar", "Agneepath"]
+    },
+    {
+      title: "Interstellar",
+      review: "You can't make me believe that everyone on earth would just accept abandoning technology and becoming farmers within one generation.",
+      decoys: ["The Martian", "Gravity", "Ad Astra"]
+    },
+    {
+      title: "Oppenheimer",
+      review: "Watching this movie felt like listening to my grandpa tell me a story of him in his 20s, but every time I start to doze off he starts yelling in my ears. This movie could have been cut short by about 30 minutes. It was about as entertaining as watching a fish flop around on sand.",
+      decoys: ["The Imitation Game", "Fat Man and Little Boy", "A Beautiful Mind"]
+    },
+    {
+      title: "The Conjuring",
+      review: "This is all rather dull and awkward, really. It's a load of pointless waffle, with very little substance or charm. Calling it 'Boo! Haunted House' might give it a vaguely spooky feel, but it does precious little to make it any less tedious or awkward.",
+      decoys: ["Insidious", "The Nun", "Annabelle"]
+    }
+  ];
+
+  const ROUNDS = 10;   // questions per game (score is out of this)
+  const SECONDS = 15;  // time per question
+
+  const $ = id => document.getElementById(id);
+  let deck = [], qi = 0, score = 0, timeLeft = SECONDS;
+  let tick = null, pending = null, locked = false;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function show(id) {
+    ["intro", "game", "result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  }
+
+  function makeOptions(movie) {
+    const others = shuffle(movie.decoys.filter(t => t !== movie.title)).slice(0, 3);
+    if (others.length < 3) {
+      const extra = shuffle(MOVIES.map(m => m.title).filter(t => t !== movie.title && !others.includes(t)));
+      while (others.length < 3 && extra.length) others.push(extra.pop());
+    }
+    return shuffle([movie.title, ...others]);
+  }
+
+  function startGame() {
+    clearTimeout(pending);
+    clearInterval(tick);
+    deck = shuffle(MOVIES).slice(0, ROUNDS);
+    qi = 0;
+    score = 0;
+    show("game");
+    nextQuestion();
+  }
+
+  function nextQuestion() {
+    if (qi >= deck.length) return finish();
+    locked = false;
+    const movie = deck[qi];
+    $("qcount").textContent = `Question ${qi + 1} / ${deck.length}`;
+    $("score").textContent = `Score ${score}`;
+    $("review").textContent = movie.review;
+
+    const wrap = $("options");
+    wrap.innerHTML = "";
+    makeOptions(movie).forEach(title => {
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.textContent = title;
+      b.onclick = () => answer(title);
+      wrap.appendChild(b);
+    });
+    startTimer();
+  }
+
+  function startTimer() {
+    clearInterval(tick);
+    timeLeft = SECONDS;
+    const fill = $("timerFill");
+    fill.style.transition = "none";
+    fill.style.width = "100%";
+    void fill.offsetWidth;            // restart the bar without animating it backwards
+    fill.style.transition = "width 1s linear";
+    updateTimer();
+    tick = setInterval(() => {
+      timeLeft--;
+      updateTimer();
+      if (timeLeft <= 0) {
+        clearInterval(tick);
+        answer(null);
+      }
+    }, 1000);
+  }
+
+  function updateTimer() {
+    const fill = $("timerFill");
+    fill.style.width = (timeLeft / SECONDS * 100) + "%";
+    fill.classList.toggle("low", timeLeft <= 5);
+    $("timerText").textContent = timeLeft + "s";
+  }
+
+  function answer(choice) {
+    if (locked) return;
+    locked = true;
+    clearInterval(tick);
+
+    const movie = deck[qi];
+    if (choice === movie.title) score++;
+    $("score").textContent = `Score ${score}`;
+
+    [...$("options").children].forEach(b => {
+      if (b.textContent === movie.title) b.classList.add("correct");
+      else if (b.textContent === choice) b.classList.add("wrong");
+      else b.classList.add("dim");
+    });
+
+    pending = setTimeout(() => { qi++; nextQuestion(); }, 1400);
+  }
+
+  function messageFor(s, total) {
+    const r = total ? s / total : 0;
+    if (r >= 0.9) return "Perfect shelf! You clearly read the worst reviews on purpose.";
+    if (r >= 0.7) return "Great eye. You've spent time with some very harsh critics.";
+    if (r >= 0.4) return "Not bad. A few tricky ones got you.";
+    return "Tough crowd. Maybe it's time for a rewatch!";
+  }
+
+  function finish() {
+    clearInterval(tick);
+    clearTimeout(pending);
+    locked = true;
+    const total = deck.length;
+    $("finalScore").textContent = `${score} / ${total}`;
+    $("finalMsg").textContent = `You scored ${score} out of ${total}. ${messageFor(score, total)}`;
+    show("result");
+  }
+
+  $("startBtn").onclick = startGame;
+  $("againBtn").onclick = startGame;
+  $("homeBtn").onclick = () => show("intro");
+  $("endBtn").onclick = finish;   // no confirm() popup, which sandboxed pages can block
+</script>
+</body>
+</html>
